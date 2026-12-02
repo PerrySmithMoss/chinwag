@@ -29,6 +29,8 @@ export const createApp = (): Application => {
   // Public process-liveness check for external monitors; no auth or DB work.
   // Express also serves HEAD using this GET handler, without a response body.
   app.get("/healthz", (_req, res) => {
+    const revision = process.env.APP_REVISION;
+    if (revision && /^[a-f0-9]{40}$/.test(revision)) res.set("X-App-Revision", revision);
     res.status(200).set("Cache-Control", "no-store").json({ status: "ok" });
   });
 
