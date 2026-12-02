@@ -21,7 +21,7 @@ function responses(overrides = {}) {
     assert.ok(marker);
     if (profile.protectedDeployment) assert.equal(url.origin, profile.publicOrigin);
     else assert.ok([profile.publicOrigin, deployment].includes(url.origin));
-    return new Response(overrides.body ?? marker, {
+    return new Response(overrides.body ?? marker.replace("<title>", '<title data-next-head="">'), {
       headers: {
         "x-app-revision": overrides.webRevision ?? revision,
         "x-app-deployment": overrides.webDeployment ?? hostname,

@@ -24,7 +24,12 @@ export async function verifyDeployment(profile, deploymentUrl, revision, request
       const response = await fetchOK(origin, path, request);
       assert.ok(response.headers.get("x-app-revision") === revision, "Web serves a different revision");
       assert.ok(response.headers.get("x-app-deployment") === deployment.hostname, "Web serves a different deployment");
-      assert.ok((await response.text()).replace(/<!--[^]*?-->/g, "").includes(marker), path + " did not show the expected app content");
+      const html = (await response.text()).replace(/<!--[^]*?-->/g, "");
+      const titleMarkup = /^<title>/.test(marker) ? html.match(/<title\b[^>]*>([^<]*)<\/title>/i) : null;
+      const contentMatches = /^<title>/.test(marker)
+        ? titleMarkup?.[1] === marker.slice("<title>".length, -"</title>".length)
+        : html.includes(marker);
+      assert.ok(contentMatches, path + " did not show the expected app content");
     }
   }
 
