@@ -63,6 +63,9 @@ RUN yarn install --production --frozen-lockfile --prefer-offline
 # ------------------------------------------------
 FROM ${NODE_IMAGE} AS production
 
+ARG APP_REVISION
+ENV APP_REVISION=$APP_REVISION
+
 # Install tini as init system for signal handling
 RUN apk upgrade --no-cache && \
     apk add --no-cache ca-certificates openssl tini

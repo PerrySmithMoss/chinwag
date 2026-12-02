@@ -23,6 +23,7 @@ for (const headers of [{}, { cookie: 'accessToken=invalid; refreshToken=invalid'
     headers, redirect: 'manual', signal: AbortSignal.timeout(10000),
   });
   assert.equal(health.status, 200);
+  if (process.env.SMOKE_API_REVISION) assert.equal(health.headers.get('x-app-revision'), process.env.SMOKE_API_REVISION);
   assert.match(health.headers.get('content-type'), /^application\/json/);
   assert.equal(health.headers.get('cache-control'), 'no-store');
   assert.equal(health.headers.get('set-cookie'), null);
@@ -32,6 +33,7 @@ const head = await fetch(new URL('/healthz', origin), {
   method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(10000),
 });
 assert.equal(head.status, 200);
+if (process.env.SMOKE_API_REVISION) assert.equal(head.headers.get('x-app-revision'), process.env.SMOKE_API_REVISION);
 assert.equal(head.headers.get('cache-control'), 'no-store');
 assert.equal(await head.text(), '');
 console.log('Public GET/HEAD health checks passed');
