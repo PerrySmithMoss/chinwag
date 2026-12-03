@@ -26,5 +26,5 @@ test('the client forwards anonymous account requests to the fixture API', async 
   const forwarded = await request('/api/users/me');
   assert.equal(direct.status, 403);
   assert.equal(forwarded.status, direct.status);
-  assert.deepEqual(await forwarded.json(), await direct.json());
+  assert.equal(await forwarded.text(), await direct.text());
 });
