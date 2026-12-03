@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { verifyApiRelease } from './verify-api-release.mjs';
+import { verifyApiRelease, waitForApiRelease } from './verify-api-release.mjs';
 
 const origin = 'https://chinwag-api.example.test';
 const revision = 'a'.repeat(40);
@@ -39,4 +39,23 @@ test('an unavailable or unhealthy API is rejected even if its revision matches',
     /HEAD \/healthz must return HTTP 200/);
   await assert.rejects(verifyApiRelease(origin, revision, fixture({ GET: { body: '{"status":"starting"}' } })),
     { code: 'ERR_ASSERTION' });
+});
+
+test('release verification retries both methods after a transient HEAD failure', async () => {
+  const methods = [];
+  const request = (url, options) => {
+    methods.push(options.method);
+    return fixture(methods.length === 2 ? { HEAD: { status: 503 } } : {})(url, options);
+  };
+  let waited = 0;
+  await waitForApiRelease(origin, revision, request, async () => { waited++; });
+  assert.deepEqual(methods, ['GET', 'HEAD', 'GET', 'HEAD']);
+  assert.equal(waited, 1);
+});
+
+test('release verification stops retrying when a stale deployment persists', async () => {
+  let waited = 0;
+  await assert.rejects(waitForApiRelease(origin, revision, fixture({ GET: { stamp: 'b'.repeat(40) } }),
+    async () => { waited++; }), /requested release revision/);
+  assert.equal(waited, 5);
 });

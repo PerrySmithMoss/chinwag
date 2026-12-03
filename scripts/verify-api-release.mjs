@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
 export async function verifyApiRelease(origin, revision, request = fetch) {
@@ -18,7 +19,20 @@ export async function verifyApiRelease(origin, revision, request = fetch) {
   }
 }
 
+export async function waitForApiRelease(origin, revision, request = fetch, wait = () => delay(5000)) {
+  assert.match(revision ?? '', /^[a-f0-9]{40}$/, 'Expected a full release revision');
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await verifyApiRelease(origin, revision, request);
+      return;
+    } catch (error) {
+      if (attempt === 6) throw error;
+      await wait();
+    }
+  }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await verifyApiRelease(process.argv[2], process.argv[3]);
+  await waitForApiRelease(process.argv[2], process.argv[3]);
   console.log('The GET and HEAD health endpoints report the requested API revision.');
 }
