@@ -1,11 +1,25 @@
 import { NextFunction, Request, Response } from "express";
-import { signAccessToken, verifyAccessToken, verifyRefreshToken } from "../services/auth.service";
-import { findUserById } from "../services/user.service";
+import { signAccessToken, verifyAccessToken } from "../services/auth.service";
 import { accessTokenCookieOptions } from "../constants/cookies";
 import { config } from "../config/config";
-import { removeFieldsFromObject } from "../utils/removeFieldsFromObject";
+import { refreshSession, sendRefreshRateLimit } from "../services/refreshSession";
+
+const standaloneSessionRequests = new Set([
+  "POST /api/sessions/register",
+  "POST /api/sessions/create",
+  "POST /api/sessions/refresh",
+  "DELETE /api/sessions",
+]);
 
 export async function isAuthenticated(req: Request, res: Response, next: NextFunction) {
+  // Match Express's case-insensitive, non-strict session routes. These handlers
+  // own their session changes, so implicit renewal would charge twice or block sign-in.
+  const route = req.path.toLowerCase().replace(/\/$/, "");
+  if (standaloneSessionRequests.has(`${req.method} ${route}`)) {
+    next();
+    return;
+  }
+
   const access = verifyAccessToken(req.cookies[config.accessTokenCookieName]);
   if (access) {
     res.locals.user = access;
@@ -13,14 +27,14 @@ export async function isAuthenticated(req: Request, res: Response, next: NextFun
     return;
   }
 
-  const userId = verifyRefreshToken(req.cookies[config.refreshTokenCookieName]);
-  if (userId !== null) {
-    const user = await findUserById(userId, true);
-    if (user) {
-      const publicUser = removeFieldsFromObject(user, ["password", "email"]);
-      res.cookie(config.accessTokenCookieName, signAccessToken(publicUser), accessTokenCookieOptions);
-      res.locals.user = publicUser;
-    }
+  const refresh = await refreshSession(req.cookies[config.refreshTokenCookieName]);
+  if (refresh.kind === "limited") {
+    sendRefreshRateLimit(res);
+    return;
+  }
+  if (refresh.kind === "ok") {
+    res.cookie(config.accessTokenCookieName, signAccessToken(refresh.user), accessTokenCookieOptions);
+    res.locals.user = refresh.user;
   }
 
   next();

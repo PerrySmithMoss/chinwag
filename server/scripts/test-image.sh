@@ -44,7 +44,8 @@ fi
 export SMOKE_API_ORIGIN="$origin"
 if ! node "$(dirname "$0")/smoke-api.mjs" ||
    ! node "$(dirname "$0")/test-account-management.mjs" ||
-   ! node "$(dirname "$0")/test-chat-security.mjs"; then
+   ! node "$(dirname "$0")/test-chat-security.mjs" ||
+   ! node "$(dirname "$0")/test-refresh-budget.mjs"; then
   docker logs "$api" >&2
   exit 1
 fi

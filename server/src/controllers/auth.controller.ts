@@ -1,8 +1,9 @@
 import { Request, Response } from "express";
 import { Prisma } from "../generated/prisma/client";
-import { signAccessToken, signRefreshToken, signSocketTicket, verifyRefreshToken } from "../services/auth.service";
-import { createUser, findUserByEmail, findUserById, validatePassword } from "../services/user.service";
+import { signAccessToken, signRefreshToken, signSocketTicket } from "../services/auth.service";
+import { createUser, findUserByEmail, validatePassword } from "../services/user.service";
 import { removeFieldsFromObject } from "../utils/removeFieldsFromObject";
+import { refreshSession, sendRefreshRateLimit } from "../services/refreshSession";
 import { config } from "../config/config";
 import { loginUserSchema } from "../schema/Auth.schema";
 import { createUserSchema } from "../schema/User.schema";
@@ -54,15 +55,17 @@ export async function createSessionHandler(req: Request, res: Response) {
 
 export async function refreshAccessTokenHandler(req: Request, res: Response) {
   const token = req.cookies[config.refreshTokenCookieName] ?? req.header("x.refresh");
-  const userId = verifyRefreshToken(token);
-  const user = userId === null ? null : await findUserById(userId, true);
-  if (!user) {
+  const refresh = await refreshSession(token);
+  if (refresh.kind === "limited") {
+    sendRefreshRateLimit(res);
+    return;
+  }
+  if (refresh.kind === "invalid") {
     res.status(401).json({ error: "Could not refresh access token." });
     return;
   }
 
-  const publicUser = removeFieldsFromObject(user, ["password", "email"]);
-  res.cookie(config.accessTokenCookieName, signAccessToken(publicUser), accessTokenCookieOptions);
+  res.cookie(config.accessTokenCookieName, signAccessToken(refresh.user), accessTokenCookieOptions);
   res.json({ success: true });
 }
 

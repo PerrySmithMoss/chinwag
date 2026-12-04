@@ -29,6 +29,13 @@ model User {
   sender    Message[] @relation("Sender")
   receiver  Message[] @relation("Receiver")
   profile   Profile?
+  sessionRefreshBudget SessionRefreshBudget?
+}
+
+model SessionRefreshBudget {
+  userId     Int      @id
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nextSlotAt DateTime @db.Timestamptz(6)
 }
 
 model Message {
