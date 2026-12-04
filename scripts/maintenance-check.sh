@@ -86,4 +86,5 @@ export SMOKE_API_ORIGIN="$api" SMOKE_API_REVISION="$APP_REVISION"
 node server/scripts/smoke-api.mjs
 node server/scripts/test-account-management.mjs
 node server/scripts/test-chat-security.mjs
+SMOKE_WEB_ORIGIN="$web" node server/scripts/test-refresh-budget.mjs
 node --test scripts/maintenance-web.test.mjs

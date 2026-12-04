@@ -3,7 +3,6 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { config } from "./config/config";
 import router from "./routes";
-import { isAuthenticated } from "./middleware/isAuthenticated";
 import { errorHandler } from "./middleware/errorHandler";
 
 export const createApp = (): Application => {
@@ -36,8 +35,6 @@ export const createApp = (): Application => {
 
   app.use(cookieParser());
   app.use(express.json({ limit: "16kb" }));
-
-  app.use(isAuthenticated);
 
   app.use(router);
 
