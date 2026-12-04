@@ -24,11 +24,11 @@ export async function verifyDeployment(profile, deploymentUrl, revision, request
       const response = await fetchOK(origin, path, request);
       assert.ok(response.headers.get("x-app-revision") === revision, "Web serves a different revision");
       assert.ok(response.headers.get("x-app-deployment") === deployment.hostname, "Web serves a different deployment");
-      const html = (await response.text()).replace(/<!--[^]*?-->/g, "");
-      const titleMarkup = /^<title>/.test(marker) ? html.match(/<title\b[^>]*>([^<]*)<\/title>/i) : null;
+      const sections = (await response.text()).split(/<!--[\s\S]*?(?:-->|$)/g);
+      const titleMarkup = /^<title>/.test(marker) ? sections.map(section => section.match(/<title\b[^>]*>([^<]*)<\/title>/i)).find(Boolean) : null;
       const contentMatches = /^<title>/.test(marker)
         ? titleMarkup?.[1] === marker.slice("<title>".length, -"</title>".length)
-        : html.includes(marker);
+        : sections.some(section => section.includes(marker));
       assert.ok(contentMatches, path + " did not show the expected app content");
     }
   }
