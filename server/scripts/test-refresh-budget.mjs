@@ -24,12 +24,14 @@ function request(path, { origin = api, method = "GET", cookie, refreshToken, bod
 
 async function account() {
   const username = `refresh-${randomUUID()}`;
+  const email = `${username}@example.invalid`;
+  const password = randomUUID();
   const registered = await request("/api/sessions/register", {
     method: "POST",
     body: {
       username,
-      email: `${username}@example.invalid`,
-      password: randomUUID(),
+      email,
+      password,
       firstName: "Refresh",
       lastName: "Fixture",
     },
@@ -39,7 +41,7 @@ async function account() {
   const refresh = cookies.find((cookie) => cookie.startsWith("refreshToken="));
   const access = cookies.find((cookie) => cookie.startsWith("accessToken="));
   assert.ok(refresh && access);
-  return { username, access, refresh, token: refresh.slice("refreshToken=".length) };
+  return { username, email, password, access, refresh, token: refresh.slice("refreshToken=".length) };
 }
 
 function explicit(user, origin = api) {
@@ -79,6 +81,14 @@ assert.equal(concurrent.filter((response) => response.status === 429).length, 2)
 concurrent.filter((response) => response.status === 429).forEach(assertLimited);
 assertLimited(await explicit(first, web));
 assertLimited(await implicit(first));
+
+const signIn = await request("/API/SESSIONS/Create/", {
+  method: "POST",
+  cookie: first.refresh,
+  body: { email: first.email, password: first.password },
+});
+assert.equal(signIn.status, 200, "standalone sign-in works with an exhausted refresh budget");
+assert.equal(signIn.headers.getSetCookie().length, 2);
 
 assert.equal((await explicit(second, web)).status, 200);
 const withAccess = await request("/api/users/me", { cookie: first.access });
