@@ -41,7 +41,7 @@
   },
   "resolutions": {
     "cross-spawn": "7.1.2",
-    "engine.io": "6.6.12",
+    "engine.io": "6.6.13",
     "ws": "8.23.0",
     "effect": "3.22.1"
   }
