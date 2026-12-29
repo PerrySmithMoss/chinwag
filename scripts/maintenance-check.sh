@@ -44,6 +44,12 @@ node --test scripts/production-smoke.test.mjs scripts/verify-api-release.test.mj
 (
   cd server
   yarn install --frozen-lockfile --non-interactive
+  # Verify Yarn Classic applied the scoped resolution even though Prisma pins mysql2 exactly.
+  node -e '
+    const fromPrisma = require("node:module").createRequire(require.resolve("prisma/package.json"));
+    const expected = require("./package.json").resolutions["prisma/mysql2"];
+    require("node:assert/strict").equal(fromPrisma("mysql2/package.json").version, expected);
+  '
   yarn audit --registry https://registry.npmjs.org
   yarn build
   yarn test
